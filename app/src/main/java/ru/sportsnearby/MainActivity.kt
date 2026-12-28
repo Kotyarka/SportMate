@@ -17,6 +17,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val model: EventViewModel by viewModels()
     private val registrations by lazy { LocalRegistrations(this) }
+    private val preferences by lazy { FilterPreferences(this) }
     private var data: EventData? = null
 
     private val eventsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -29,6 +30,7 @@ class MainActivity : AppCompatActivity() {
             val value = result.data?.getParcelableExtra<FilterSelection>(FiltersActivity.EXTRA_FILTERS)
             if (value != null) {
                 model.filters = value
+                preferences.save(value)
                 renderEvents()
                 eventsLauncher.launch(EventsActivity.intent(this, value, model.query))
             }
@@ -89,7 +91,7 @@ class MainActivity : AppCompatActivity() {
                 is LoadState.Ready -> {
                     data = state.data
                     val catalog = state.data.catalog
-                    model.filters = catalog.normalize(model.filters ?: catalog.mainDefaults(), true)
+                    model.filters = catalog.normalize(model.filters ?: preferences.read() ?: catalog.mainDefaults(), true)
                     renderEvents()
                 }
             }
@@ -105,7 +107,7 @@ class MainActivity : AppCompatActivity() {
         val dataset = data ?: return
         val filters = model.filters ?: return
         binding.sportChips.renderChips(dataset.catalog.sports, filters.sport, outlined = true) { selected ->
-            model.filters = filters.copy(sport = selected)
+            model.filters = filters.copy(sport = selected).also(preferences::save)
             renderEvents()
         }
         if (!dataset.catalog.isUsable) {
@@ -116,7 +118,7 @@ class MainActivity : AppCompatActivity() {
         if (matches.isEmpty()) {
             binding.mapPanel.submitEvents(dataset.catalog, emptyList())
             showState(R.string.no_events, R.string.no_events_detail, R.string.reset_filters, false) {
-                model.filters = dataset.catalog.mainDefaults()
+                model.filters = dataset.catalog.mainDefaults().also(preferences::save)
                 binding.searchInput.setText("")
                 renderEvents()
             }

@@ -18,6 +18,16 @@ internal class EventCardAdapter(private val onDetails: (EventRow) -> Unit) :
 
     class Holder(val binding: ItemEventBinding) : RecyclerView.ViewHolder(binding.root)
 
+    private val displayed = mutableSetOf<String>()
+    var selectedId: String? = null
+        set(value) {
+            val previous = field
+            field = value
+            currentList.forEachIndexed { index, row ->
+                if (row.event.id == previous || row.event.id == value) notifyItemChanged(index)
+            }
+        }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val inflater = LayoutInflater.from(parent.context)
         return Holder(ItemEventBinding.inflate(inflater, parent, false))
@@ -36,7 +46,24 @@ internal class EventCardAdapter(private val onDetails: (EventRow) -> Unit) :
             summary.text = context.getString(
                 R.string.event_summary, catalog.label(catalog.levels, event.level), context.placeText(available)
             )
-            details.setOnClickListener { onDetails(row) }
+            root.background = context.roundBackground(
+                R.color.surface, 13f, if (selectedId == event.id) R.color.accent else null
+            )
+            root.animate().cancel()
+            root.alpha = 1f
+            root.translationY = 0f
+            if (displayed.add(event.id)) {
+                root.alpha = 0f
+                root.translationY = context.dp(12f).toFloat()
+                root.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(position.coerceAtMost(4) * 55L).setDuration(220).start()
+            }
+            details.setOnClickListener {
+                details.scaleX = 0.94f
+                details.scaleY = 0.94f
+                details.animate().scaleX(1f).scaleY(1f).setDuration(160).start()
+                onDetails(row)
+            }
         }
     }
 

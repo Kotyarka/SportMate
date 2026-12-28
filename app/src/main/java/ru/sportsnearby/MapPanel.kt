@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -29,6 +30,10 @@ class MapPanel @JvmOverloads constructor(
     private var catalog: FilterCatalog? = null
     private var events: List<SportEvent> = emptyList()
     private var zoomValue = 1f
+    private var lastX = 0f
+    private var lastY = 0f
+    private var dragged = false
+    private var clearSelection: (() -> Unit)? = null
 
     var onMarkerClick: ((List<SportEvent>) -> Unit)? = null
     var onZoomChanged: ((Float) -> Unit)? = null
@@ -70,10 +75,51 @@ class MapPanel @JvmOverloads constructor(
     fun setZoom(value: Float) {
         zoomValue = value.coerceIn(1f, 2.5f)
         artwork.zoom = zoomValue
-        artwork.invalidate()
+        panTo(0f, 0f)
         rebuildPins()
         onZoomChanged?.invoke(zoomValue)
     }
+
+    private fun panTo(x: Float, y: Float) {
+        val limit = (zoomValue - 1f) / 2f
+        artwork.offsetX = x.coerceIn(-width * limit, width * limit)
+        artwork.offsetY = y.coerceIn(-height * limit, height * limit)
+        artwork.invalidate()
+        for (index in 0 until pins.childCount) {
+            val marker = pins.getChildAt(index)
+            marker.translationX = artwork.offsetX
+            marker.translationY = artwork.offsetY
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (zoomValue <= 1f) return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragged = false
+                parent.requestDisallowInterceptTouchEvent(true)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                dragged = true
+                val dx = event.x - lastX
+                val dy = event.y - lastY
+                val oldY = artwork.offsetY
+                panTo(artwork.offsetX + dx, oldY + dy)
+                if (oldY == artwork.offsetY && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+                    parent.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                parent.requestDisallowInterceptTouchEvent(false)
+                if (event.actionMasked == MotionEvent.ACTION_UP && !dragged) performClick()
+            }
+        }
+        lastX = event.x
+        lastY = event.y
+        return true
+    }
+
+    override fun performClick() = super.performClick()
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -83,6 +129,7 @@ class MapPanel @JvmOverloads constructor(
     private fun transformed(value: Float): Float = ((value - 0.5f) * zoomValue + 0.5f)
 
     private fun rebuildPins() {
+        clearSelection = null
         pins.removeAllViews()
         val data = catalog ?: return
         if (width <= 0 || height <= 0 || events.isEmpty()) return
@@ -93,12 +140,12 @@ class MapPanel @JvmOverloads constructor(
         val markerHeight = context.dim(R.dimen.map_marker_height)
         val groups = mutableListOf<MutableList<SportEvent>>()
         events.forEach { event ->
-            val x = transformed(event.mapX).coerceIn(0.03f, 0.97f) * width
-            val y = transformed(event.mapY).coerceIn(0.04f, 0.96f) * height
+            val x = transformed(event.mapX) * width
+            val y = transformed(event.mapY) * height
             val nearby = groups.firstOrNull { group ->
                 val g = group.first()
-                val gx = transformed(g.mapX).coerceIn(0.03f, 0.97f) * width
-                val gy = transformed(g.mapY).coerceIn(0.04f, 0.96f) * height
+                val gx = transformed(g.mapX) * width
+                val gy = transformed(g.mapY) * height
                 kotlin.math.abs(x - gx) < maxWidth * 0.66f &&
                     kotlin.math.abs(y - gy) < markerHeight * 1.1f
             }
@@ -107,7 +154,6 @@ class MapPanel @JvmOverloads constructor(
 
         val occupied = mutableListOf<RectF>()
         groups.forEach { group ->
-            val first = group.first()
             val distinctSports = group.map { it.sport }.distinct()
             val colorId = when (distinctSports.singleOrNull()) {
                 "football" -> R.color.marker_football
@@ -131,7 +177,17 @@ class MapPanel @JvmOverloads constructor(
                 isFocusable = true
                 contentDescription = context.getString(R.string.marker_description,
                     distinctSports.joinToString { data.label(data.sports, it) }, countLabel)
-                setOnClickListener { onMarkerClick?.invoke(group.toList()) }
+                val normal = background
+                setOnClickListener {
+                    clearSelection?.invoke()
+                    clearSelection = {
+                        background = normal
+                        animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                    }
+                    background = context.roundBackground(R.color.text_primary, 22f, R.color.accent_dark)
+                    animate().scaleX(1.1f).scaleY(1.1f).setDuration(150).start()
+                    onMarkerClick?.invoke(group.toList())
+                }
             }
             marker.measure(
                 MeasureSpec.makeMeasureSpec(minOf(width, maxWidth), MeasureSpec.AT_MOST),
@@ -140,8 +196,12 @@ class MapPanel @JvmOverloads constructor(
             val markerWidth = marker.measuredWidth
             val centerX = group.map { transformed(it.mapX) }.average().toFloat() * width
             val centerY = group.map { transformed(it.mapY) }.average().toFloat() * height
-            val left = (centerX - markerWidth / 2f).roundToInt().coerceIn(0, (width - markerWidth).coerceAtLeast(0))
-            val top0 = (centerY - markerHeight / 2f).roundToInt().coerceIn(0, (height - markerHeight).coerceAtLeast(0))
+            val extraWidth = (width * (zoomValue - 1f) / 2).roundToInt()
+            val extraHeight = (height * (zoomValue - 1f) / 2).roundToInt()
+            val left = (centerX - markerWidth / 2f).roundToInt()
+                .coerceIn(-extraWidth, extraWidth + (width - markerWidth).coerceAtLeast(0))
+            val top0 = (centerY - markerHeight / 2f).roundToInt()
+                .coerceIn(-extraHeight, extraHeight + (height - markerHeight).coerceAtLeast(0))
             var top = top0
             var attempts = 0
             fun markerRect() = RectF(left.toFloat(), top.toFloat(), (left + markerWidth).toFloat(), (top + markerHeight).toFloat())
@@ -156,12 +216,36 @@ class MapPanel @JvmOverloads constructor(
                 topMargin = top
             })
         }
+        panTo(artwork.offsetX, artwork.offsetY)
         controls.bringToFront()
     }
 }
 
 private class MapArtwork(context: Context) : View(context) {
+    var offsetX = 0f
+    var offsetY = 0f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val river = Path().apply {
+        moveTo(-160f, -140f)
+        lineTo(570f, -140f)
+        lineTo(570f, -45f)
+        lineTo(-160f, 139f)
+        close()
+    }
+    private class Road(points: FloatArray, val outer: Float = 14f, val inner: Float = 10f) {
+        val path = Path().apply {
+            moveTo(points[0], points[1])
+            for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
+        }
+    }
+    private val roads = listOf(
+        Road(floatArrayOf(-140f, 205f, 95f, 207f, 260f, 209f, 490f, 209f)),
+        Road(floatArrayOf(90f, 105f, 91f, 440f, 91f, 640f), 12f, 8f),
+        Road(floatArrayOf(241f, 93f, 244f, 443f, 244f, 640f), 12f, 8f),
+        Road(floatArrayOf(-160f, 407f, 348f, 409f, 510f, 412f), 12f, 8f),
+        Road(floatArrayOf(-160f, 245f, 80f, 288f, 226f, 306f, 500f, 335f), 13f, 8f),
+        Road(floatArrayOf(-130f, 258f, 103f, 296f, 250f, 314f, 510f, 345f), 4f, 2f),
+    )
     var zoom = 1f
 
     override fun onDraw(canvas: Canvas) {
@@ -169,6 +253,7 @@ private class MapArtwork(context: Context) : View(context) {
         canvas.drawColor(context.color(R.color.map_ground))
         if (width == 0 || height == 0) return
         canvas.save()
+        canvas.translate(offsetX, offsetY)
         canvas.scale(width / 340f, height / 440f)
         canvas.scale(zoom, zoom, 170f, 220f)
 
@@ -186,20 +271,16 @@ private class MapArtwork(context: Context) : View(context) {
                 canvas.drawRoundRect(x, y, x + w, y + h, 9f, 9f, paint)
             }
         }
-        fun road(points: FloatArray, outer: Float = 14f, inner: Float = 10f) {
-            val path = Path().apply {
-                moveTo(points[0], points[1])
-                for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
-            }
+        fun road(road: Road) {
             paint.style = Paint.Style.STROKE
             paint.strokeJoin = Paint.Join.ROUND
             paint.strokeCap = Paint.Cap.ROUND
-            paint.strokeWidth = outer
+            paint.strokeWidth = road.outer
             paint.color = context.color(R.color.map_road_outline)
-            canvas.drawPath(path, paint)
-            paint.strokeWidth = inner
+            canvas.drawPath(road.path, paint)
+            paint.strokeWidth = road.inner
             paint.color = context.color(R.color.map_road)
-            canvas.drawPath(path, paint)
+            canvas.drawPath(road.path, paint)
         }
         fun label(id: Int, x: Float, y: Float, angle: Float, size: Float, colorId: Int) {
             fill(colorId)
@@ -212,10 +293,6 @@ private class MapArtwork(context: Context) : View(context) {
         }
 
         fill(R.color.map_river)
-        val river = Path().apply {
-            moveTo(-160f, -140f); lineTo(570f, -140f); lineTo(570f, -45f)
-            lineTo(-160f, 139f); close()
-        }
         canvas.drawPath(river, paint)
         block(-64f, 89f, 145f, 22f, true)
         block(18f, 135f, 66f, 62f)
@@ -230,12 +307,7 @@ private class MapArtwork(context: Context) : View(context) {
         block(291f, 328f, 76f, 78f)
         block(10f, 430f, 68f, 65f)
         block(109f, 430f, 80f, 65f)
-        road(floatArrayOf(-140f, 205f, 95f, 207f, 260f, 209f, 490f, 209f))
-        road(floatArrayOf(90f, 105f, 91f, 440f, 91f, 640f), 12f, 8f)
-        road(floatArrayOf(241f, 93f, 244f, 443f, 244f, 640f), 12f, 8f)
-        road(floatArrayOf(-160f, 407f, 348f, 409f, 510f, 412f), 12f, 8f)
-        road(floatArrayOf(-160f, 245f, 80f, 288f, 226f, 306f, 500f, 335f), 13f, 8f)
-        road(floatArrayOf(-130f, 258f, 103f, 296f, 250f, 314f, 510f, 345f), 4f, 2f)
+        roads.forEach { road(it) }
 
         label(R.string.river_label, 116f, 80f, -14f, 11f, R.color.map_river_label)
         label(R.string.road_embankment, 12f, 213f, 4f, 9f, R.color.map_label)

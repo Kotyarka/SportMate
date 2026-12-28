@@ -37,6 +37,14 @@
     <string name="minus">−</string>
     <string name="event_title">События на площадке</string>
     <string name="choose_event">Выбери событие</string>
+    <string name="new_games">Новые игры по вашим фильтрам</string>
+    <string name="subscribe">Уведомлять о новых играх</string>
+    <string name="unsubscribe">Отключить уведомления</string>
+    <string name="replace_subscription">Изменить подписку</string>
+    <string name="replace_question">Заменить прежние условия подписки текущими фильтрами и запросом?</string>
+    <string name="replace">Заменить</string>
+    <string name="blocked">Разрешите уведомления о новых играх в настройках приложения.</string>
+    <string name="offline_catalog">Нет связи с каталогом. Показаны встроенные игры.</string>
     <string name="change_filters">Изменить фильтры</string>
     <string name="more_details">Подробнее</string>
     <string name="event_summary">Уровень: %1$s · Свободно: %2$s</string>

@@ -68,7 +68,10 @@ data class SportEvent(
     val mapX: Float
 ) : Parcelable
 
-data class EventData(val catalog: FilterCatalog, val events: List<SportEvent>)
+data class EventData(val catalog: FilterCatalog, val events: List<SportEvent>, val offline: Boolean = false)
+
+fun EventData.newMatches(filters: FilterSelection, query: String, seen: Set<String>) =
+    matching(filters, query).filterNot { it.id in seen }
 
 fun EventData.matching(filters: FilterSelection, query: String = ""): List<SportEvent> {
     val search = query.trim()

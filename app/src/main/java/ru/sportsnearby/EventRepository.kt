@@ -2,16 +2,35 @@ package ru.sportsnearby
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
+import retrofit2.Retrofit
+import retrofit2.http.GET
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+private interface CatalogApi {
+    @GET("Kotyarka/SportMate/main/app/src/main/assets/events.json")
+    suspend fun events(): ResponseBody
+}
+
 class EventRepository(private val context: Context) {
-    suspend fun load(): EventData = withContext(Dispatchers.IO) {
-        delay(MOCK_DELAY_MS)
-        val json = context.assets.open(DATA_FILE).bufferedReader().use { it.readText() }
-        parse(JSONObject(json))
+    suspend fun load(): EventData = try {
+        loadRemote()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        withContext(Dispatchers.IO) {
+            val json = context.assets.open(DATA_FILE).bufferedReader().use { it.readText() }
+            parse(JSONObject(json)).copy(offline = true)
+        }
+    }
+
+    suspend fun loadRemote(): EventData = withContext(Dispatchers.IO) {
+        api.events().use { parse(JSONObject(it.string())) }
     }
 
     private fun parse(root: JSONObject): EventData {
@@ -53,6 +72,8 @@ class EventRepository(private val context: Context) {
                 require(it.mapX in 0f..1f && it.mapY in 0f..1f)
             }
         }
+        require(catalog.isUsable && events.all { it.id.isNotBlank() })
+        require(events.distinctBy { it.id }.size == events.size)
         return EventData(catalog, events)
     }
 
@@ -61,6 +82,10 @@ class EventRepository(private val context: Context) {
 
     companion object {
         private const val DATA_FILE = "events.json"
-        private const val MOCK_DELAY_MS = 2_000L
+        private val api by lazy {
+            val client = OkHttpClient.Builder().callTimeout(6, TimeUnit.SECONDS).build()
+            Retrofit.Builder().baseUrl("https://raw.githubusercontent.com/")
+                .client(client).build().create(CatalogApi::class.java)
+        }
     }
 }

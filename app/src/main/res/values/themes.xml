@@ -1,5 +1,6 @@
 <resources>
-    <style name="Theme.SportsNearby" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.SportsNearby" parent="BaseThemeSportsNearby" />
+    <style name="BaseThemeSportsNearby" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorPrimaryVariant">@color/accent_dark</item>
         <item name="colorOnPrimary">@color/on_accent</item>
@@ -12,11 +13,9 @@
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
-        <item name="android:forceDarkAllowed">false</item>
         <item name="colorControlActivated">@color/accent</item>
         <item name="colorControlNormal">@color/text_secondary</item>
         <item name="android:windowActionModeOverlay">true</item>

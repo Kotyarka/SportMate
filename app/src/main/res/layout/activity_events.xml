@@ -36,6 +36,23 @@
             android:textColor="@color/on_accent" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/offline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/offline_catalog"
+        android:textColor="@color/text_secondary"
+        android:visibility="gone" />
+    <Button
+        android:id="@+id/subscription"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAllCaps="false"
+        android:textColor="@color/accent"
+        android:visibility="gone"
+        app:strokeColor="@color/accent"
+        app:cornerRadius="14dp" />
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/results"
         android:layout_width="match_parent"

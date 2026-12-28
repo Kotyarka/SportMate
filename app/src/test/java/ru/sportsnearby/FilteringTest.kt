@@ -47,6 +47,16 @@ class FilteringTest {
         assertTrue(data.matching(default.copy(sport = "football"), "игра 2").isEmpty())
     }
 
+    @Test fun subscriptionReportsEachMatchingIdOnce() {
+        val seen = setOf("1")
+        val fresh = data.newMatches(default, "горького", seen)
+        assertEquals(listOf("2"), fresh.map { it.id })
+        assertTrue(data.newMatches(default, "игра 3", seen).isEmpty())
+        assertTrue(data.newMatches(default, "горького", seen + "2").isEmpty())
+        val changed = data.copy(events = listOf(event("1").copy(title = "Перенос игры")))
+        assertTrue(changed.newMatches(default, "", seen).isEmpty())
+    }
+
     @Test fun queryAndEmptyData() {
         assertEquals(2, data.matching(default, "горького").size)
         assertTrue(data.matching(default, "нет такого места").isEmpty())
