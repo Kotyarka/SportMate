@@ -1,0 +1,41 @@
+{
+  "sports": [
+    {"id":"all","label":"Все","symbol":""},
+    {"id":"basketball","label":"Баскетбол","symbol":"🏀"},
+    {"id":"football","label":"Футбол","symbol":"⚽"},
+    {"id":"volleyball","label":"Волейбол","symbol":"🏐"}
+  ],
+  "districts": [
+    {"id":"central","label":"Центральный округ"},
+    {"id":"north","label":"Северный (САО)"},
+    {"id":"northeast","label":"Северо-Восточный (СВАО)"},
+    {"id":"east","label":"Восточный (ВАО)"},
+    {"id":"southeast","label":"Юго-Восточный (ЮВАО)"},
+    {"id":"south","label":"Южный (ЮАО)"},
+    {"id":"southwest","label":"Юго-Западный (ЮЗАО)"},
+    {"id":"west","label":"Западный (ЗАО)"},
+    {"id":"northwest","label":"Северо-Западный (СЗАО)"},
+    {"id":"zelenograd","label":"Зеленоградский (ЗелАО)"},
+    {"id":"novomoskovsky","label":"Новомосковский (НАО)"}
+  ],
+  "days": [
+    {"id":"today","label":"Сегодня"},
+    {"id":"tomorrow","label":"Завтра"},
+    {"id":"weekend","label":"Выходные"}
+  ],
+  "levels": [
+    {"id":"any","label":"Любой"},
+    {"id":"beginner","label":"Начальный"},
+    {"id":"intermediate","label":"Средний"}
+  ],
+  "defaults": {"sport":"basketball","district":"central","day":"today","level":"any","maxDistance":5},
+  "distanceRange":{"min":1,"max":8},
+  "events": [
+    {"id":"basket1","title":"Баскетбол 3×3 на площадке","sport":"basketball","district":"central","day":"today","level":"intermediate","place":"Парк Горького · площадка №2","time":"19:00–20:30","distance":2.4,"freePlaces":1,"latitudeOnMap":0.42,"longitudeOnMap":0.29},
+    {"id":"basket2","title":"Баскетбол 3×3 в парке","sport":"basketball","district":"central","day":"today","level":"beginner","place":"Парк Горького · площадка №2","time":"20:30–22:00","distance":2.4,"freePlaces":1,"latitudeOnMap":0.42,"longitudeOnMap":0.29},
+    {"id":"football1","title":"Футбол 5×5","sport":"football","district":"central","day":"today","level":"intermediate","place":"Лужники · поле №3","time":"18:00–19:30","distance":3.8,"freePlaces":2,"latitudeOnMap":0.67,"longitudeOnMap":0.79},
+    {"id":"volley1","title":"Волейбол в парке","sport":"volleyball","district":"central","day":"tomorrow","level":"beginner","place":"Парк Горького","time":"17:00–18:30","distance":3.1,"freePlaces":4,"latitudeOnMap":0.78,"longitudeOnMap":0.42},
+    {"id":"basket3","title":"Баскетбол выходного дня","sport":"basketball","district":"central","day":"weekend","level":"intermediate","place":"Лужники","time":"12:00–13:30","distance":4.8,"freePlaces":3,"latitudeOnMap":0.59,"longitudeOnMap":0.76},
+    {"id":"basket4","title":"Баскетбол для начинающих","sport":"basketball","district":"north","day":"today","level":"beginner","place":"Петровский парк","time":"18:00–19:00","distance":6.5,"freePlaces":3,"latitudeOnMap":0.25,"longitudeOnMap":0.58}
+  ]
+}

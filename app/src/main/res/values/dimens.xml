@@ -1,0 +1,20 @@
+<resources>
+    <dimen name="screen_padding">16dp</dimen>
+    <dimen name="header_text">25sp</dimen>
+    <dimen name="body_text">15sp</dimen>
+    <dimen name="small_text">13sp</dimen>
+    <dimen name="section_margin">20dp</dimen>
+    <dimen name="map_height">405dp</dimen>
+    <dimen name="map_radius">22dp</dimen>
+    <dimen name="control_height">42dp</dimen>
+    <dimen name="chip_height">36dp</dimen>
+    <dimen name="chip_gap">6dp</dimen>
+    <dimen name="chip_horizontal_padding">12dp</dimen>
+    <dimen name="chip_stroke">1dp</dimen>
+    <dimen name="bottom_height">60dp</dimen>
+    <dimen name="button_height">52dp</dimen>
+    <dimen name="map_marker_height">39dp</dimen>
+    <dimen name="map_marker_max_width">165dp</dimen>
+    <dimen name="map_marker_padding">10dp</dimen>
+    <dimen name="map_control_size">40dp</dimen>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <color name="background">#0B1713</color>
+    <color name="surface">#16251E</color>
+    <color name="surface_high">#23382D</color>
+    <color name="accent">#C6FA67</color>
+    <color name="accent_dark">#82B51B</color>
+    <color name="on_accent">#142211</color>
+    <color name="text_primary">#F0F6EE</color>
+    <color name="text_secondary">#A4B4AA</color>
+    <color name="outline">#82928A</color>
+    <color name="map_ground">#EEF0E7</color>
+    <color name="map_building">#DCE2D7</color>
+    <color name="map_building_stroke">#D0D8CB</color>
+    <color name="map_park">#CDE4B9</color>
+    <color name="map_river">#B2D9E8</color>
+    <color name="map_road">#FFFFFF</color>
+    <color name="map_road_outline">#D7DED4</color>
+    <color name="map_label">#788B83</color>
+    <color name="map_river_label">#6794A8</color>
+    <color name="map_location">#5199E0</color>
+    <color name="map_control">#385244</color>
+    <color name="marker_basketball">#C6FA67</color>
+    <color name="marker_football">#F68067</color>
+    <color name="marker_volleyball">#F5D280</color>
+</resources>
