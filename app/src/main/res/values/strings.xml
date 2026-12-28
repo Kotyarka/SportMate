@@ -36,6 +36,9 @@
     <string name="plus">+</string>
     <string name="minus">−</string>
     <string name="event_title">События на площадке</string>
+    <string name="choose_event">Выбери событие</string>
+    <string name="more_details">Подробнее</string>
+    <string name="event_summary">Уровень: %1$s · Свободно: %2$s</string>
     <string name="game_details">Детали игры</string>
     <string name="meeting_place">Место встречи</string>
     <string name="event_schedule">%1$s · %2$s</string>

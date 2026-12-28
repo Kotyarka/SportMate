@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
             if (value != null) {
                 model.filters = value
                 renderEvents()
+                startActivity(EventsActivity.intent(this, value, model.query))
             }
         }
     }
