@@ -40,6 +40,13 @@ class FilteringTest {
         assertEquals(listOf("2"), data.matching(default.copy(level = "intermediate")).map { it.id })
         assertTrue(data.matching(default.copy(maxDistance = 1)).isEmpty())
     }
+    @Test fun resultsKeepIndividualGamesAtTheSameLocationAndRespectSearch() {
+        val results = data.matching(default, "  ГОРЬКОГО  ")
+        assertEquals(listOf("1", "2"), results.map { it.id })
+        assertEquals(listOf("2"), data.matching(default, "игра 2").map { it.id })
+        assertTrue(data.matching(default.copy(sport = "football"), "игра 2").isEmpty())
+    }
+
     @Test fun queryAndEmptyData() {
         assertEquals(2, data.matching(default, "горького").size)
         assertTrue(data.matching(default, "нет такого места").isEmpty())

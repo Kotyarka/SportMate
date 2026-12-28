@@ -75,15 +75,15 @@ class FiltersActivity : AppCompatActivity() {
         val catalog = data?.catalog ?: return
         val filters = model.filters ?: return
         binding.sportChips.renderChips(catalog.filterSports, filters.sport, false) {
-            model.filters = filters.copy(sport = it)
+            model.filters = model.filters?.copy(sport = it)
             renderChoices()
         }
         binding.dayChips.renderChips(catalog.days, filters.day, false) {
-            model.filters = filters.copy(day = it)
+            model.filters = model.filters?.copy(day = it)
             renderChoices()
         }
         binding.levelChips.renderChips(catalog.levels, filters.level, false) {
-            model.filters = filters.copy(level = it)
+            model.filters = model.filters?.copy(level = it)
             renderChoices()
         }
         binding.districtPicker.text = catalog.label(catalog.districts, filters.district)

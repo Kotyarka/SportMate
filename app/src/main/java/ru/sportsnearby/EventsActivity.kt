@@ -7,17 +7,17 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.LinearLayoutManager
 import ru.sportsnearby.databinding.ActivityEventsBinding
 
 class EventsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEventsBinding
     private val model: EventViewModel by viewModels()
     private val registrations by lazy { LocalRegistrations(this) }
-    private val mapHeader = MapHeaderAdapter()
-    private val cards = EventCardAdapter { event ->
-        val data = (model.state.value as LoadState.Ready).data
-        startActivity(DetailsActivity.intent(this, event, data.catalog))
+    private val cards = EventCardAdapter { row ->
+        startActivity(DetailsActivity.intent(this, row.event, row.catalog))
     }
+    private val mapHeader = MapHeaderAdapter(::scrollToEvent)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,14 +34,20 @@ class EventsActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.back.setOnClickListener { finish() }
         binding.results.adapter = ConcatAdapter(mapHeader, cards)
-        binding.action.setOnClickListener { model.reload() }
         model.state.observe(this) { state ->
             when (state) {
-                LoadState.Loading -> showMessage(R.string.loading, loading = true)
-                LoadState.Error -> showMessage(R.string.load_error, retry = true)
+                LoadState.Loading -> showMessage(R.string.loading)
+                LoadState.Error -> showMessage(R.string.load_error, R.string.retry) { model.reload() }
                 is LoadState.Ready -> render(state.data)
             }
         }
+    }
+
+    private fun scrollToEvent(event: SportEvent) {
+        val index = cards.currentList.indexOfFirst { it.event.id == event.id }
+        if (index < 0) return
+        val manager = binding.results.layoutManager as LinearLayoutManager
+        manager.scrollToPositionWithOffset(mapHeader.itemCount + index, 0)
     }
 
     override fun onRestart() {
@@ -52,7 +58,10 @@ class EventsActivity : AppCompatActivity() {
     private fun render(data: EventData) {
         val events = data.matching(model.filters ?: return, model.query)
         if (events.isEmpty()) {
-            showMessage(R.string.no_events)
+            showMessage(R.string.no_events, R.string.change_filters) {
+                setResult(EDIT_FILTERS)
+                finish()
+            }
             return
         }
         binding.state.visible(false)
@@ -60,19 +69,25 @@ class EventsActivity : AppCompatActivity() {
         val rows = events.map { event ->
             EventRow(event, data.catalog, registrations.availablePlaces(event))
         }
-        mapHeader.submit(data.catalog, rows.map { it.event.copy(freePlaces = it.available) })
+        mapHeader.submit(data.catalog, rows.map { it.event.copy(freePlaces = it.available) }, model.zoom) {
+            model.zoom = it
+        }
         cards.submitList(rows)
     }
 
-    private fun showMessage(message: Int, loading: Boolean = false, retry: Boolean = false) {
+    private fun showMessage(message: Int, action: Int? = null, onClick: (() -> Unit)? = null) {
         binding.results.visible(false)
         binding.state.visible(true)
-        binding.progress.visible(loading)
+        binding.progress.visible(message == R.string.loading)
         binding.message.setText(message)
-        binding.action.visible(retry)
+        binding.action.visible(action != null)
+        action?.let { binding.action.setText(it) }
+        binding.action.setOnClickListener { onClick?.invoke() }
     }
 
     companion object {
+        const val EDIT_FILTERS = android.app.Activity.RESULT_FIRST_USER
+
         fun intent(context: Context, filters: FilterSelection, query: String) =
             Intent(context, EventsActivity::class.java)
                 .putExtra(FiltersActivity.EXTRA_FILTERS, filters)

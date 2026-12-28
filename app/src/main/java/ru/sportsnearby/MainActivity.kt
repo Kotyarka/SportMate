@@ -19,6 +19,10 @@ class MainActivity : AppCompatActivity() {
     private val registrations by lazy { LocalRegistrations(this) }
     private var data: EventData? = null
 
+    private val eventsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == EventsActivity.EDIT_FILTERS) openFilters()
+    }
+
     private val filtersLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             @Suppress("DEPRECATION")
@@ -26,7 +30,7 @@ class MainActivity : AppCompatActivity() {
             if (value != null) {
                 model.filters = value
                 renderEvents()
-                startActivity(EventsActivity.intent(this, value, model.query))
+                eventsLauncher.launch(EventsActivity.intent(this, value, model.query))
             }
         }
     }
@@ -55,12 +59,7 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        binding.filterButton.setOnClickListener {
-            val intent = Intent(this, FiltersActivity::class.java)
-            model.filters?.let { intent.putExtra(FiltersActivity.EXTRA_FILTERS, it) }
-            intent.putExtra(FiltersActivity.EXTRA_QUERY, model.query)
-            filtersLauncher.launch(intent)
-        }
+        binding.filterButton.setOnClickListener { openFilters() }
         binding.voiceButton.setOnClickListener { startVoiceSearch() }
         binding.avatar.setOnClickListener { sectionUnavailable() }
         binding.createButton.setOnClickListener { sectionUnavailable() }
@@ -140,6 +139,13 @@ class MainActivity : AppCompatActivity() {
         binding.stateAction.visible(action != null)
         action?.let { binding.stateAction.setText(it) }
         binding.stateAction.setOnClickListener { onClick?.invoke() }
+    }
+
+    private fun openFilters() {
+        val intent = Intent(this, FiltersActivity::class.java)
+        model.filters?.let { intent.putExtra(FiltersActivity.EXTRA_FILTERS, it) }
+        intent.putExtra(FiltersActivity.EXTRA_QUERY, model.query)
+        filtersLauncher.launch(intent)
     }
 
     private fun startVoiceSearch() {

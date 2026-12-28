@@ -9,7 +9,7 @@ import ru.sportsnearby.databinding.ItemEventBinding
 
 internal data class EventRow(val event: SportEvent, val catalog: FilterCatalog, val available: Int)
 
-internal class EventCardAdapter(private val onDetails: (SportEvent) -> Unit) :
+internal class EventCardAdapter(private val onDetails: (EventRow) -> Unit) :
     ListAdapter<EventRow, EventCardAdapter.Holder>(Diff) {
 
     init {
@@ -24,7 +24,8 @@ internal class EventCardAdapter(private val onDetails: (SportEvent) -> Unit) :
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        val (event, catalog, available) = getItem(position)
+        val row = getItem(position)
+        val (event, catalog, available) = row
         val context = holder.itemView.context
         with(holder.binding) {
             title.text = event.title
@@ -35,7 +36,7 @@ internal class EventCardAdapter(private val onDetails: (SportEvent) -> Unit) :
             summary.text = context.getString(
                 R.string.event_summary, catalog.label(catalog.levels, event.level), context.placeText(available)
             )
-            details.setOnClickListener { onDetails(event) }
+            details.setOnClickListener { onDetails(row) }
         }
     }
 
@@ -47,13 +48,18 @@ internal class EventCardAdapter(private val onDetails: (SportEvent) -> Unit) :
     }
 }
 
-internal class MapHeaderAdapter : RecyclerView.Adapter<MapHeaderAdapter.Holder>() {
+internal class MapHeaderAdapter(private val onSelect: (SportEvent) -> Unit) :
+    RecyclerView.Adapter<MapHeaderAdapter.Holder>() {
     private var data: EventData? = null
+    private var zoom = 1f
+    private var onZoomChanged: ((Float) -> Unit)? = null
 
     class Holder(val map: MapPanel) : RecyclerView.ViewHolder(map)
 
-    fun submit(catalog: FilterCatalog, events: List<SportEvent>) {
+    fun submit(catalog: FilterCatalog, events: List<SportEvent>, scale: Float, onZoom: (Float) -> Unit) {
         data = EventData(catalog, events)
+        zoom = scale
+        onZoomChanged = onZoom
         notifyItemChanged(0)
     }
 
@@ -62,6 +68,11 @@ internal class MapHeaderAdapter : RecyclerView.Adapter<MapHeaderAdapter.Holder>(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val context = parent.context
         val map = MapPanel(context)
+        map.onMarkerClick = { group -> group.firstOrNull()?.let(onSelect) }
+        map.onZoomChanged = {
+            zoom = it
+            onZoomChanged?.invoke(it)
+        }
         map.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, context.dp(380f)
         ).apply { bottomMargin = context.dp(12f) }
@@ -69,6 +80,7 @@ internal class MapHeaderAdapter : RecyclerView.Adapter<MapHeaderAdapter.Holder>(
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
+        holder.map.setZoom(zoom)
         data?.let { holder.map.submitEvents(it.catalog, it.events) }
     }
 }
