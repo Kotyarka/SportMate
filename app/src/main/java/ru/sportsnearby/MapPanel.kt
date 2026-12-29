@@ -17,10 +17,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/**
- * Offline demonstration map. The background is vector-drawn and event coordinates
- * (0..1) come from the JSON source, not from the screen layout.
- */
 class MapPanel @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : FrameLayout(context, attrs) {
@@ -136,8 +132,6 @@ class MapPanel @JvmOverloads constructor(
         val data = catalog ?: return
         if (width <= 0 || height <= 0 || events.isEmpty()) return
 
-        // Nearby objects are clustered. This keeps any number of objects accessible
-        // even when multiple games take place at the same court.
         val maxWidth = context.dim(R.dimen.map_marker_max_width)
         val markerHeight = context.dim(R.dimen.map_marker_height)
         val groups = mutableListOf<MutableList<SportEvent>>()

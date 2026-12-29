@@ -46,7 +46,7 @@
     <string name="replace_question">Заменить прежние условия подписки текущими фильтрами и запросом?</string>
     <string name="replace">Заменить</string>
     <string name="blocked">Разрешите уведомления о новых играх в настройках приложения.</string>
-    <string name="offline_catalog">Нет связи с каталогом. Показаны встроенные игры.</string>
+    <string name="offline_catalog">Не удалось обновить каталог. Показаны сохранённые игры.</string>
     <string name="change_filters">Изменить фильтры</string>
     <string name="more_details">Подробнее</string>
     <string name="event_summary">Уровень: %1$s · Свободно: %2$s</string>

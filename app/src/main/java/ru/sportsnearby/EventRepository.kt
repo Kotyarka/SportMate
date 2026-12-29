@@ -1,8 +1,11 @@
 package ru.sportsnearby
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody
 import retrofit2.Retrofit
@@ -18,22 +21,40 @@ private interface CatalogApi {
 }
 
 class EventRepository(private val context: Context) {
-    suspend fun load(): EventData = try {
-        loadRemote()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        withContext(Dispatchers.IO) {
-            val json = context.assets.open(DATA_FILE).bufferedReader().use { it.readText() }
-            parse(JSONObject(json)).copy(offline = true)
+    private val dao by lazy { EventDatabase.get(context).eventDao() }
+
+    suspend fun load(): EventData = withContext(Dispatchers.IO) {
+        try {
+            loadRemote()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            refreshLock.withLock {
+                readSaved() ?: context.assets.open(DATA_FILE).bufferedReader().use {
+                    parseAndSave(JSONObject(it.readText())).copy(offline = true)
+                }
+            }
         }
     }
 
     suspend fun loadRemote(): EventData = withContext(Dispatchers.IO) {
-        api.events().use { parse(JSONObject(it.string())) }
+        refreshLock.withLock {
+            api.events().use { parseAndSave(JSONObject(it.string())) }
+        }
     }
 
-    private fun parse(root: JSONObject): EventData {
+    private suspend fun readSaved(): EventData? {
+        return try {
+            val saved = dao.read() ?: return null
+            EventData(parseCatalog(JSONObject(saved.filtersJson)), saved.events, offline = true)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun parseCatalog(root: JSONObject): FilterCatalog {
         fun options(key: String) = root.getJSONArray(key).mapObjects {
             Option(it.getString("id"), it.getString("label"), it.optString("symbol"))
         }
@@ -53,6 +74,12 @@ class EventRepository(private val context: Context) {
             maxDistance = range.getInt("max")
         )
         require(catalog.minDistance >= 0 && catalog.maxDistance >= catalog.minDistance)
+        require(catalog.isUsable)
+        return catalog
+    }
+
+    private suspend fun parseAndSave(root: JSONObject): EventData {
+        val catalog = parseCatalog(root)
         val events = root.getJSONArray("events").mapObjects { obj ->
             SportEvent(
                 id = obj.getString("id"),
@@ -72,8 +99,13 @@ class EventRepository(private val context: Context) {
                 require(it.mapX in 0f..1f && it.mapY in 0f..1f)
             }
         }
-        require(catalog.isUsable && events.all { it.id.isNotBlank() })
+        require(events.all { it.id.isNotBlank() })
         require(events.distinctBy { it.id }.size == events.size)
+        root.remove("events")
+        try {
+            dao.replace(CatalogSnapshot(root.toString(), events))
+        } catch (_: SQLiteException) {
+        }
         return EventData(catalog, events)
     }
 
@@ -81,6 +113,7 @@ class EventRepository(private val context: Context) {
         List(length()) { index -> transform(getJSONObject(index)) }
 
     companion object {
+        private val refreshLock = Mutex()
         private const val DATA_FILE = "events.json"
         private val api by lazy {
             val client = OkHttpClient.Builder().callTimeout(6, TimeUnit.SECONDS).build()

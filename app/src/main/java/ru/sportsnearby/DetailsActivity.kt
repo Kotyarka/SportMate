@@ -160,7 +160,6 @@ class DetailsActivity : AppCompatActivity() {
     }
 
     companion object {
-        // The demo feed supplies free places only. Keep the sample rosters scoped to known games.
         private data class Roster(val capacity: Int, val names: List<String>)
         private val demoRosters = mapOf(
             "basket1" to Roster(6, listOf("Алексей", "Мария")),
