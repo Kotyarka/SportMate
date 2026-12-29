@@ -65,8 +65,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        binding.mapPanel.onLocationClick = {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
+        binding.mapPanel.onLocationClick = {
             if (ContextCompat.checkSelfPermission(
                     this,
                     Manifest.permission.ACCESS_FINE_LOCATION
@@ -86,9 +89,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
-        super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+
 
         binding.searchInput.setText(model.query)
         binding.searchInput.doAfterTextChanged {
