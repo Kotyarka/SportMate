@@ -34,6 +34,7 @@ class MapPanel @JvmOverloads constructor(
     private var lastY = 0f
     private var dragged = false
     private var clearSelection: (() -> Unit)? = null
+    private var selectedIds: Set<String> = emptySet()
 
     var onMarkerClick: ((List<SportEvent>) -> Unit)? = null
     var onZoomChanged: ((Float) -> Unit)? = null
@@ -66,7 +67,8 @@ class MapPanel @JvmOverloads constructor(
             setOnClickListener { action() }
         }
 
-    fun submitEvents(catalog: FilterCatalog, events: List<SportEvent>) {
+    fun submitEvents(catalog: FilterCatalog, events: List<SportEvent>, selection: Set<String> = emptySet()) {
+        selectedIds = selection
         this.catalog = catalog
         this.events = events
         rebuildPins()
@@ -178,7 +180,7 @@ class MapPanel @JvmOverloads constructor(
                 contentDescription = context.getString(R.string.marker_description,
                     distinctSports.joinToString { data.label(data.sports, it) }, countLabel)
                 val normal = background
-                setOnClickListener {
+                fun highlight() {
                     clearSelection?.invoke()
                     clearSelection = {
                         background = normal
@@ -186,6 +188,12 @@ class MapPanel @JvmOverloads constructor(
                     }
                     background = context.roundBackground(R.color.text_primary, 22f, R.color.accent_dark)
                     animate().scaleX(1.1f).scaleY(1.1f).setDuration(150).start()
+                }
+                val ids = group.map { it.id }.toSet()
+                if (ids == selectedIds) highlight()
+                setOnClickListener {
+                    selectedIds = ids
+                    highlight()
                     onMarkerClick?.invoke(group.toList())
                 }
             }

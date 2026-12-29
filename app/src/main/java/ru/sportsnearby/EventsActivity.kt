@@ -11,18 +11,21 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.LinearSmoothScroller
 import ru.sportsnearby.databinding.ActivityEventsBinding
 
 class EventsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityEventsBinding
     private val model: EventViewModel by viewModels()
     private val registrations by lazy { LocalRegistrations(this) }
+    private var selectedIds: Set<String>? = null
+    private var allRows: List<EventRow> = emptyList()
     private val cards = EventCardAdapter { row ->
         startActivity(DetailsActivity.intent(this, row.event, row.catalog))
     }
-    private val mapHeader = MapHeaderAdapter(::scrollToEvent)
+    private val mapHeader = MapHeaderAdapter { group ->
+        selectedIds = group.map { it.id }.toSet()
+        showCards()
+    }
     private val subscription by lazy { EventSubscription(this) }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         enableSubscription()
@@ -39,6 +42,7 @@ class EventsActivity : AppCompatActivity() {
         }
         model.filters = selection
         model.query = intent.getStringExtra(FiltersActivity.EXTRA_QUERY).orEmpty()
+        selectedIds = (savedInstanceState ?: intent.extras)?.getStringArrayList(MARKER_IDS)?.toSet()
         binding = ActivityEventsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.back.setOnClickListener { finish() }
@@ -51,6 +55,16 @@ class EventsActivity : AppCompatActivity() {
                 is LoadState.Ready -> render(state.data)
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        selectedIds?.let { outState.putStringArrayList(MARKER_IDS, ArrayList(it)) }
+    }
+
+    private fun showCards() {
+        val ids = selectedIds
+        cards.submitList(if (ids == null) allRows else allRows.filter { it.event.id in ids })
     }
 
     private fun changeSubscription() {
@@ -94,16 +108,6 @@ class EventsActivity : AppCompatActivity() {
         })
     }
 
-    private fun scrollToEvent(event: SportEvent) {
-        val index = cards.currentList.indexOfFirst { it.event.id == event.id }
-        if (index < 0) return
-        val manager = binding.results.layoutManager as LinearLayoutManager
-        cards.selectedId = event.id
-        manager.startSmoothScroll(object : LinearSmoothScroller(this) {
-            override fun getVerticalSnapPreference() = SNAP_TO_START
-        }.apply { targetPosition = mapHeader.itemCount + index })
-    }
-
     override fun onRestart() {
         super.onRestart()
         (model.state.value as? LoadState.Ready)?.let { render(it.data) }
@@ -124,13 +128,14 @@ class EventsActivity : AppCompatActivity() {
         }
         binding.state.visible(false)
         binding.results.visible(true)
-        val rows = events.map { event ->
+        allRows = events.map { event ->
             EventRow(event, data.catalog, registrations.availablePlaces(event))
         }
-        mapHeader.submit(data.catalog, rows.map { it.event.copy(freePlaces = it.available) }, model.zoom) {
+        val mapEvents = allRows.map { it.event.copy(freePlaces = it.available) }
+        mapHeader.submit(data.catalog, mapEvents, model.zoom, selectedIds.orEmpty()) {
             model.zoom = it
         }
-        cards.submitList(rows)
+        showCards()
     }
 
     private fun showMessage(message: Int, action: Int? = null, onClick: (() -> Unit)? = null) {
@@ -146,9 +151,12 @@ class EventsActivity : AppCompatActivity() {
     companion object {
         const val EDIT_FILTERS = android.app.Activity.RESULT_FIRST_USER
 
-        fun intent(context: Context, filters: FilterSelection, query: String) =
+        private const val MARKER_IDS = "marker_event_ids"
+
+        fun intent(context: Context, filters: FilterSelection, query: String, group: List<SportEvent>? = null) =
             Intent(context, EventsActivity::class.java)
                 .putExtra(FiltersActivity.EXTRA_FILTERS, filters)
                 .putExtra(FiltersActivity.EXTRA_QUERY, query)
+                .putStringArrayListExtra(MARKER_IDS, group?.mapTo(ArrayList()) { it.id })
     }
 }

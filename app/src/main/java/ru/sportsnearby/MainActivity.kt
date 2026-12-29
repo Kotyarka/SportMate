@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doAfterTextChanged
 import ru.sportsnearby.databinding.ActivityMainBinding
 
@@ -75,7 +74,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.mapPanel.onZoomChanged = { model.zoom = it }
-        binding.mapPanel.onMarkerClick = { showEvents(it) }
+        binding.mapPanel.onMarkerClick = { group ->
+            model.filters?.let { filters ->
+                eventsLauncher.launch(EventsActivity.intent(this, filters, model.query, group))
+            }
+        }
         binding.mapPanel.setZoom(model.zoom)
 
         model.state.observe(this) { state ->
@@ -160,27 +163,6 @@ class MainActivity : AppCompatActivity() {
         catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.voice_unavailable, Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun showEvents(events: List<SportEvent>) {
-        val dataset = data ?: return
-        val catalog = dataset.catalog
-        val details = events.map { event ->
-            getString(
-                R.string.event_detail, event.title, event.place, event.time,
-                catalog.label(catalog.levels, event.level), event.distance.toFloat(),
-                placeText(event.freePlaces)
-            )
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.event_title)
-            .setItems(details) { _, index ->
-                val event = dataset.events.firstOrNull { it.id == events[index].id }
-                    ?: return@setItems
-                startActivity(DetailsActivity.intent(this, event, catalog))
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
     }
 
     private fun sectionUnavailable() {

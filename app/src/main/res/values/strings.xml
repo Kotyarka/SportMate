@@ -1,4 +1,7 @@
 <resources>
+    <string name="previous_photo">Предыдущее фото</string>
+    <string name="next_photo">Следующее фото</string>
+    <string name="court_photo">Площадка, фото %1$d из %2$d</string>
     <string name="app_name">Найди игру рядом</string>
     <string name="main_title">Найди игру рядом</string>
     <string name="filters_title">Настрой фильтры</string>
@@ -35,7 +38,6 @@
     <string name="my_location">Вернуть карту к исходному масштабу</string>
     <string name="plus">+</string>
     <string name="minus">−</string>
-    <string name="event_title">События на площадке</string>
     <string name="choose_event">Выбери событие</string>
     <string name="new_games">Новые игры по вашим фильтрам</string>
     <string name="subscribe">Уведомлять о новых играх</string>
@@ -57,8 +59,6 @@
     <string name="join_game">Записаться на игру</string>
     <string name="cancel_registration">Отменить запись</string>
     <string name="game_full">Свободных мест нет</string>
-    <string name="close">Закрыть</string>
-    <string name="event_detail">%1$s\n%2$s · %3$s\n%4$s · %5$.1f км\n%6$s</string>
     <string name="marker_description">%1$s: %2$s</string>
     <string name="river_label">МОСКВА-РЕКА</string>
     <string name="road_embankment">Лужнецкая набережная</string>

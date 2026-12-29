@@ -1,4 +1,13 @@
 <resources>
+    <style name="PhotoArrow">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_photo_arrow</item>
+        <item name="android:src">@drawable/ic_back</item>
+        <item name="android:tint">@color/background</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
     <style name="Theme.SportsNearby" parent="BaseThemeSportsNearby" />
     <style name="BaseThemeSportsNearby" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent</item>

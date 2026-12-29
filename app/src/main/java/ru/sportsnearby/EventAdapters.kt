@@ -19,14 +19,6 @@ internal class EventCardAdapter(private val onDetails: (EventRow) -> Unit) :
     class Holder(val binding: ItemEventBinding) : RecyclerView.ViewHolder(binding.root)
 
     private val displayed = mutableSetOf<String>()
-    var selectedId: String? = null
-        set(value) {
-            val previous = field
-            field = value
-            currentList.forEachIndexed { index, row ->
-                if (row.event.id == previous || row.event.id == value) notifyItemChanged(index)
-            }
-        }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val inflater = LayoutInflater.from(parent.context)
@@ -45,9 +37,6 @@ internal class EventCardAdapter(private val onDetails: (EventRow) -> Unit) :
             place.text = context.getString(R.string.event_location, event.place, event.distance)
             summary.text = context.getString(
                 R.string.event_summary, catalog.label(catalog.levels, event.level), context.placeText(available)
-            )
-            root.background = context.roundBackground(
-                R.color.surface, 13f, if (selectedId == event.id) R.color.accent else null
             )
             root.animate().cancel()
             root.alpha = 1f
@@ -75,16 +64,19 @@ internal class EventCardAdapter(private val onDetails: (EventRow) -> Unit) :
     }
 }
 
-internal class MapHeaderAdapter(private val onSelect: (SportEvent) -> Unit) :
+internal class MapHeaderAdapter(private val onSelect: (List<SportEvent>) -> Unit) :
     RecyclerView.Adapter<MapHeaderAdapter.Holder>() {
     private var data: EventData? = null
     private var zoom = 1f
+    private var selectedIds: Set<String> = emptySet()
     private var onZoomChanged: ((Float) -> Unit)? = null
 
     class Holder(val map: MapPanel) : RecyclerView.ViewHolder(map)
 
-    fun submit(catalog: FilterCatalog, events: List<SportEvent>, scale: Float, onZoom: (Float) -> Unit) {
+    fun submit(catalog: FilterCatalog, events: List<SportEvent>, scale: Float,
+               selection: Set<String>, onZoom: (Float) -> Unit) {
         data = EventData(catalog, events)
+        selectedIds = selection
         zoom = scale
         onZoomChanged = onZoom
         notifyItemChanged(0)
@@ -95,7 +87,10 @@ internal class MapHeaderAdapter(private val onSelect: (SportEvent) -> Unit) :
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val context = parent.context
         val map = MapPanel(context)
-        map.onMarkerClick = { group -> group.firstOrNull()?.let(onSelect) }
+        map.onMarkerClick = { group ->
+            selectedIds = group.map { it.id }.toSet()
+            onSelect(group)
+        }
         map.onZoomChanged = {
             zoom = it
             onZoomChanged?.invoke(it)
@@ -108,6 +103,6 @@ internal class MapHeaderAdapter(private val onSelect: (SportEvent) -> Unit) :
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         holder.map.setZoom(zoom)
-        data?.let { holder.map.submitEvents(it.catalog, it.events) }
+        data?.let { holder.map.submitEvents(it.catalog, it.events, selectedIds) }
     }
 }

@@ -8,7 +8,38 @@
       <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="20sp" android:textColor="@color/text_primary" android:textStyle="bold" />
       <TextView android:id="@+id/when" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="14sp" android:textColor="@color/text_secondary" />
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/meeting_place" android:textSize="14sp" android:textColor="@color/text_primary" android:textStyle="bold" />
-      <ImageView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/photo_court" android:contentDescription="Спортивная площадка" android:id="@+id/courtPhoto" />
+      <androidx.constraintlayout.widget.ConstraintLayout
+          android:id="@+id/gallery"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="14dp"
+          android:layout_marginEnd="14dp"
+          android:layout_marginTop="8dp">
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/photos"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            app:layout_constraintDimensionRatio="H,16:9"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+        <ImageButton
+            android:id="@+id/previousPhoto"
+            style="@style/PhotoArrow"
+            android:contentDescription="@string/previous_photo"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+        <ImageButton
+            android:id="@+id/nextPhoto"
+            style="@style/PhotoArrow"
+            android:rotation="180"
+            android:contentDescription="@string/next_photo"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+      </androidx.constraintlayout.widget.ConstraintLayout>
       <TextView android:id="@+id/place" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="12sp" android:textColor="@color/text_secondary" />
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/level" android:textSize="14sp" android:textColor="@color/text_primary" android:textStyle="bold" />
       <TextView android:id="@+id/level" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="14sp" android:textColor="@color/accent" android:textStyle="bold" />
