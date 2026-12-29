@@ -62,14 +62,21 @@ class MainActivity : AppCompatActivity() {
 
         binding.filterButton.setOnClickListener { openFilters() }
         binding.voiceButton.setOnClickListener { startVoiceSearch() }
-        binding.avatar.setOnClickListener { sectionUnavailable() }
+        binding.avatar.setOnClickListener { openProfile() }
         binding.createButton.setOnClickListener { sectionUnavailable() }
 
         binding.bottomNavigation.selectedItemId = R.id.nav_map
         binding.bottomNavigation.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.nav_map) true else {
-                sectionUnavailable()
-                false
+            when (item.itemId) {
+                R.id.nav_map -> true
+                R.id.nav_profile -> {
+                    openProfile()
+                    false
+                }
+                else -> {
+                    sectionUnavailable()
+                    false
+                }
             }
         }
 
@@ -151,6 +158,10 @@ class MainActivity : AppCompatActivity() {
         model.filters?.let { intent.putExtra(FiltersActivity.EXTRA_FILTERS, it) }
         intent.putExtra(FiltersActivity.EXTRA_QUERY, model.query)
         filtersLauncher.launch(intent)
+    }
+
+    private fun openProfile() {
+        startActivity(Intent(this, ProfileActivity::class.java))
     }
 
     private fun startVoiceSearch() {
