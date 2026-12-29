@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mainNavigation"
+    app:startDestination="@id/nav_map">
+
+    <fragment
+        android:id="@id/nav_map"
+        android:name="ru.sportsnearby.MapFragment"
+        android:label="@string/map_tab" />
+
+    <fragment
+        android:id="@id/nav_calendar"
+        android:name="ru.sportsnearby.UnavailableTabFragment"
+        android:label="@string/calendar_tab">
+        <argument
+            android:name="title"
+            android:defaultValue="@string/calendar_tab"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@id/nav_chats"
+        android:name="ru.sportsnearby.UnavailableTabFragment"
+        android:label="@string/chat_tab">
+        <argument
+            android:name="title"
+            android:defaultValue="@string/chat_tab"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@id/nav_profile"
+        android:name="ru.sportsnearby.ProfileFragment"
+        android:label="@string/profile_tab" />
+</navigation>
