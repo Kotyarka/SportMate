@@ -41,7 +41,7 @@ class MapPanel @JvmOverloads constructor(
         addView(artwork, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(pins, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         controls.orientation = LinearLayout.VERTICAL
-        controls.addView(control(R.drawable.ic_pin, R.string.my_location, R.color.accent) { setZoom(1f) })
+        controls.addView(control(R.drawable.ic_pin, R.string.my_location, R.color.accent) { focusOn(0.885f, 0.614f) })
         controls.addView(control(R.drawable.ic_plus, R.string.zoom_in, R.color.text_primary) { setZoom(zoomValue + 0.25f) })
         controls.addView(control(R.drawable.ic_minus, R.string.zoom_out, R.color.text_primary) { setZoom(zoomValue - 0.25f) })
         addView(controls, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -76,6 +76,10 @@ class MapPanel @JvmOverloads constructor(
         panTo(0f, 0f)
         rebuildPins()
         onZoomChanged?.invoke(zoomValue)
+    }
+    private fun focusOn(x: Float, y: Float) {
+        setZoom(2f)
+        panTo((0.5f - x) * zoomValue * width, (0.5f - y) * zoomValue * height)
     }
 
     private fun panTo(x: Float, y: Float) {
