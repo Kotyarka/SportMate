@@ -1,4 +1,5 @@
 <resources>
+    <color name="leave_game">#FF2929</color>
     <color name="background">#0B1713</color>
     <color name="surface">#16251E</color>
     <color name="surface_high">#23382D</color>
