@@ -41,7 +41,7 @@ class MapPanel @JvmOverloads constructor(
         addView(artwork, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(pins, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         controls.orientation = LinearLayout.VERTICAL
-        controls.addView(control(R.drawable.ic_pin, R.string.my_location, R.color.accent) { focusOn(0.885f, 0.614f) })
+        controls.addView(control(R.drawable.ic_pin, R.string.my_location, R.color.accent) { setZoom(1f) })
         controls.addView(control(R.drawable.ic_plus, R.string.zoom_in, R.color.text_primary) { setZoom(zoomValue + 0.25f) })
         controls.addView(control(R.drawable.ic_minus, R.string.zoom_out, R.color.text_primary) { setZoom(zoomValue - 0.25f) })
         addView(controls, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -76,10 +76,6 @@ class MapPanel @JvmOverloads constructor(
         panTo(0f, 0f)
         rebuildPins()
         onZoomChanged?.invoke(zoomValue)
-    }
-    private fun focusOn(x: Float, y: Float) {
-        setZoom(2f)
-        panTo((0.5f - x) * zoomValue * width, (0.5f - y) * zoomValue * height)
     }
 
     private fun panTo(x: Float, y: Float) {
@@ -128,7 +124,14 @@ class MapPanel @JvmOverloads constructor(
         post { rebuildPins() }
     }
 
-    private fun transformed(value: Float): Float = ((value - 0.5f) * zoomValue + 0.5f)
+    private val mapScale: Float
+        get() = minOf(width / 340f, height / 440f)
+
+    private fun mapX(value: Float): Float =
+        width / 2f + (value - 0.5f) * 340f * mapScale * zoomValue
+
+    private fun mapY(value: Float): Float =
+        height / 2f + (value - 0.5f) * 440f * mapScale * zoomValue
 
     private fun rebuildPins() {
         clearSelection = null
@@ -140,12 +143,12 @@ class MapPanel @JvmOverloads constructor(
         val markerHeight = context.dim(R.dimen.map_marker_height)
         val groups = mutableListOf<MutableList<SportEvent>>()
         events.forEach { event ->
-            val x = transformed(event.mapX) * width
-            val y = transformed(event.mapY) * height
+            val x = mapX(event.mapX)
+            val y = mapY(event.mapY)
             val nearby = groups.firstOrNull { group ->
                 val g = group.first()
-                val gx = transformed(g.mapX) * width
-                val gy = transformed(g.mapY) * height
+                val gx = mapX(g.mapX)
+                val gy = mapY(g.mapY)
                 kotlin.math.abs(x - gx) < maxWidth * 0.66f &&
                     kotlin.math.abs(y - gy) < markerHeight * 1.1f
             }
@@ -200,8 +203,8 @@ class MapPanel @JvmOverloads constructor(
                 MeasureSpec.makeMeasureSpec(markerHeight, MeasureSpec.EXACTLY)
             )
             val markerWidth = marker.measuredWidth
-            val centerX = group.map { transformed(it.mapX) }.average().toFloat() * width
-            val centerY = group.map { transformed(it.mapY) }.average().toFloat() * height
+            val centerX = group.map { mapX(it.mapX) }.average().toFloat()
+            val centerY = group.map { mapY(it.mapY) }.average().toFloat()
             val extraWidth = (width * (zoomValue - 1f) / 2).roundToInt()
             val extraHeight = (height * (zoomValue - 1f) / 2).roundToInt()
             val left = (centerX - markerWidth / 2f).roundToInt()
@@ -259,8 +262,14 @@ private class MapArtwork(context: Context) : View(context) {
         canvas.drawColor(context.color(R.color.map_ground))
         if (width == 0 || height == 0) return
         canvas.save()
-        canvas.translate(offsetX, offsetY)
-        canvas.scale(width / 340f, height / 440f)
+        val scale = minOf(width / 340f, height / 440f)
+
+        canvas.translate(
+            (width - 340f * scale) / 2f + offsetX,
+            (height - 440f * scale) / 2f + offsetY
+        )
+
+        canvas.scale(scale, scale)
         canvas.scale(zoom, zoom, 170f, 220f)
 
         fun fill(color: Int) {
